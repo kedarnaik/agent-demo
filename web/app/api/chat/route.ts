@@ -4,9 +4,11 @@ import { runAgentTurn, type ChatMessage } from "@/lib/agent";
 const MAX_HISTORY_MESSAGES = 60;
 
 export async function POST(req: Request) {
-  const apiKey = process.env.OPENAI_API_KEY;
+  // Vercel env var is intentionally named "travel_agent" rather than the
+  // conventional OPENAI_API_KEY — set that way in the project dashboard.
+  const apiKey = process.env.travel_agent;
   if (!apiKey) {
-    return Response.json({ error: "Server is missing OPENAI_API_KEY." }, { status: 500 });
+    return Response.json({ error: "Server is missing the 'travel_agent' env var (OpenAI API key)." }, { status: 500 });
   }
 
   let body: { messages?: ChatMessage[] };

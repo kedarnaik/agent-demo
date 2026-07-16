@@ -60,8 +60,10 @@ floating widget.
 1. Push this repo to GitHub.
 2. In Vercel, import the repo with **Root Directory = `web`** (the repo root also holds
    the CLI and shared docs — Vercel needs to be told the Next.js app is one level down).
-3. Add `OPENAI_API_KEY` (and optionally `OPENAI_MODEL`) as a Production + Preview
-   environment variable in the Vercel project settings.
+3. Add `travel_agent` (holding the OpenAI API key value — named this way in the Vercel
+   project, not the conventional `OPENAI_API_KEY`) as a Production + Preview environment
+   variable in the Vercel project settings. `OPENAI_MODEL` is optional and can use its
+   normal name.
 4. Deploy. No build step configuration is needed beyond the Next.js default.
 
 ## Security notes
