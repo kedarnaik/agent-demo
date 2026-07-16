@@ -1,0 +1,11 @@
+config.env
+.env.local
+__pycache__/
+*.pyc
+.chroma_db/
+
+# web/
+web/node_modules/
+web/.next/
+web/.vercel/
+web/.env.local
