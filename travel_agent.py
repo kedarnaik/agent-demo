@@ -5,18 +5,19 @@ which of the four tools to call, tools run locally, results feed back in
 until the model returns a final answer or the round cap is hit.
 
 Run: python travel_agent.py
-Requires ANTHROPIC_API_KEY in config.env (see config.env.template).
+Requires OPENAI_API_KEY in config.env (see config.env.template).
 """
 
 import hashlib
+import json
 import os
 import random
 import sys
 from datetime import date, datetime, timedelta
 from pathlib import Path
 
-import anthropic
 import requests
+from openai import OpenAI
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.metrics.pairwise import cosine_similarity
 
@@ -38,19 +39,19 @@ def load_config_env(path: Path) -> None:
 
 load_config_env(BASE_DIR / "config.env")
 
-ANTHROPIC_API_KEY = os.environ.get("ANTHROPIC_API_KEY")
-ANTHROPIC_MODEL = os.environ.get("ANTHROPIC_MODEL", "claude-sonnet-5")
+OPENAI_API_KEY = os.environ.get("OPENAI_API_KEY")
+OPENAI_MODEL = os.environ.get("OPENAI_MODEL", "gpt-4o-mini")
 
-if not ANTHROPIC_API_KEY:
+if not OPENAI_API_KEY:
     print(
-        "ANTHROPIC_API_KEY is not set.\n"
+        "OPENAI_API_KEY is not set.\n"
         "1. Copy config.env.template to config.env\n"
-        "2. Add your key from console.anthropic.com\n"
+        "2. Add your key from platform.openai.com\n"
         "3. Re-run: python travel_agent.py"
     )
     sys.exit(1)
 
-client = anthropic.Anthropic(api_key=ANTHROPIC_API_KEY)
+client = OpenAI(api_key=OPENAI_API_KEY)
 
 SYSTEM_PROMPT = (
     "You are the Aviana Travel assistant. Ask clarifying questions (origin, destination, "
@@ -63,60 +64,72 @@ SYSTEM_PROMPT = (
 
 TOOLS = [
     {
-        "name": "search_flights",
-        "description": "Search for flights between two cities on a given date. Returns MOCK data, not real bookable flights.",
-        "input_schema": {
-            "type": "object",
-            "properties": {
-                "origin": {"type": "string"},
-                "destination": {"type": "string"},
-                "date": {"type": "string", "description": "YYYY-MM-DD"},
+        "type": "function",
+        "function": {
+            "name": "search_flights",
+            "description": "Search for flights between two cities on a given date. Returns MOCK data, not real bookable flights.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "origin": {"type": "string"},
+                    "destination": {"type": "string"},
+                    "date": {"type": "string", "description": "YYYY-MM-DD"},
+                },
+                "required": ["origin", "destination", "date"],
             },
-            "required": ["origin", "destination", "date"],
         },
     },
     {
-        "name": "search_hotels",
-        "description": "Search for hotels in a destination for a date range, with an optional nightly price ceiling. Returns MOCK data, not real bookable hotels.",
-        "input_schema": {
-            "type": "object",
-            "properties": {
-                "destination": {"type": "string"},
-                "checkin": {"type": "string", "description": "YYYY-MM-DD"},
-                "checkout": {"type": "string", "description": "YYYY-MM-DD"},
-                "max_price_per_night": {"type": "number"},
+        "type": "function",
+        "function": {
+            "name": "search_hotels",
+            "description": "Search for hotels in a destination for a date range, with an optional nightly price ceiling. Returns MOCK data, not real bookable hotels.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "destination": {"type": "string"},
+                    "checkin": {"type": "string", "description": "YYYY-MM-DD"},
+                    "checkout": {"type": "string", "description": "YYYY-MM-DD"},
+                    "max_price_per_night": {"type": "number"},
+                },
+                "required": ["destination", "checkin", "checkout"],
             },
-            "required": ["destination", "checkin", "checkout"],
         },
     },
     {
-        "name": "get_weather",
-        "description": (
-            "Get weather for a destination on a given date. Uses a live forecast when the date "
-            "is within 15 days, and a same-date-last-year estimate otherwise (clearly labeled)."
-        ),
-        "input_schema": {
-            "type": "object",
-            "properties": {
-                "destination": {"type": "string"},
-                "date": {"type": "string", "description": "YYYY-MM-DD"},
+        "type": "function",
+        "function": {
+            "name": "get_weather",
+            "description": (
+                "Get weather for a destination on a given date. Uses a live forecast when the date "
+                "is within 15 days, and a same-date-last-year estimate otherwise (clearly labeled)."
+            ),
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "destination": {"type": "string"},
+                    "date": {"type": "string", "description": "YYYY-MM-DD"},
+                },
+                "required": ["destination", "date"],
             },
-            "required": ["destination", "date"],
         },
     },
     {
-        "name": "search_knowledge_base",
-        "description": (
-            "Searches Aviana Travel's policy knowledge base (cancellations, loyalty program, "
-            "baggage, visas, group bookings). Call this for policy/fee questions — NOT for trip planning."
-        ),
-        "input_schema": {
-            "type": "object",
-            "properties": {
-                "query": {"type": "string"},
-                "top_k": {"type": "integer", "description": "Number of passages to return (default 2)"},
+        "type": "function",
+        "function": {
+            "name": "search_knowledge_base",
+            "description": (
+                "Searches Aviana Travel's policy knowledge base (cancellations, loyalty program, "
+                "baggage, visas, group bookings). Call this for policy/fee questions — NOT for trip planning."
+            ),
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "query": {"type": "string"},
+                    "top_k": {"type": "integer", "description": "Number of passages to return (default 2)"},
+                },
+                "required": ["query"],
             },
-            "required": ["query"],
         },
     },
 ]
@@ -276,35 +289,38 @@ def run_agent_turn(conversation: list[dict], user_message: str) -> str:
     conversation.append({"role": "user", "content": user_message})
 
     for _ in range(MAX_TOOL_ROUNDS):
-        response = client.messages.create(
-            model=ANTHROPIC_MODEL,
+        response = client.chat.completions.create(
+            model=OPENAI_MODEL,
             max_tokens=1024,
             tools=TOOLS,
             messages=conversation,
-            system=SYSTEM_PROMPT,
         )
+        message = response.choices[0].message
 
-        if response.stop_reason == "tool_use":
-            conversation.append({"role": "assistant", "content": response.content})
-            results = []
-            for block in response.content:
-                if block.type == "tool_use":
-                    result = execute_tool(block.name, block.input)
-                    print(f"  → {block.name}({block.input}): {result[:100]}...")
-                    results.append({"type": "tool_result", "tool_use_id": block.id, "content": result})
-            conversation.append({"role": "user", "content": results})
+        if message.tool_calls:
+            conversation.append(
+                {
+                    "role": "assistant",
+                    "content": message.content,
+                    "tool_calls": [tc.model_dump() for tc in message.tool_calls],
+                }
+            )
+            for tc in message.tool_calls:
+                inputs = json.loads(tc.function.arguments)
+                result = execute_tool(tc.function.name, inputs)
+                print(f"  → {tc.function.name}({inputs}): {result[:100]}...")
+                conversation.append({"role": "tool", "tool_call_id": tc.id, "content": result})
             continue
 
-        text = next((b.text for b in response.content if hasattr(b, "text")), "")
-        conversation.append({"role": "assistant", "content": response.content})
-        return text
+        conversation.append({"role": "assistant", "content": message.content})
+        return message.content or ""
 
     return "Reached the tool-call round limit for this turn — try rephrasing your question."
 
 
 def main() -> None:
     print("Aviana Travel Assistant (CLI). Type 'exit' to quit.\n")
-    conversation: list[dict] = []
+    conversation: list[dict] = [{"role": "system", "content": SYSTEM_PROMPT}]
     while True:
         try:
             user_message = input("You: ").strip()

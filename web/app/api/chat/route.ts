@@ -1,12 +1,12 @@
-import Anthropic from "@anthropic-ai/sdk";
+import OpenAI from "openai";
 import { runAgentTurn, type ChatMessage } from "@/lib/agent";
 
 const MAX_HISTORY_MESSAGES = 60;
 
 export async function POST(req: Request) {
-  const apiKey = process.env.ANTHROPIC_API_KEY;
+  const apiKey = process.env.OPENAI_API_KEY;
   if (!apiKey) {
-    return Response.json({ error: "Server is missing ANTHROPIC_API_KEY." }, { status: 500 });
+    return Response.json({ error: "Server is missing OPENAI_API_KEY." }, { status: 500 });
   }
 
   let body: { messages?: ChatMessage[] };
@@ -21,8 +21,8 @@ export async function POST(req: Request) {
   }
 
   const history = body.messages.slice(-MAX_HISTORY_MESSAGES);
-  const client = new Anthropic({ apiKey });
-  const model = process.env.ANTHROPIC_MODEL || "claude-sonnet-5";
+  const client = new OpenAI({ apiKey });
+  const model = process.env.OPENAI_MODEL || "gpt-4o-mini";
 
   try {
     const { reply, messages, toolLog } = await runAgentTurn(client, model, history);

@@ -9,7 +9,7 @@ The agent has four tools — `search_flights`, `search_hotels`, `get_weather`, a
 and hotels are clearly-labeled mock data; weather is real (Open-Meteo, no API key needed).
 Knowledge-base retrieval uses hand-rolled TF-IDF + cosine similarity in both surfaces — no
 external embeddings API or vector database, so the whole demo needs only one secret:
-`ANTHROPIC_API_KEY`.
+`OPENAI_API_KEY`.
 
 ## Folder Structure
 
@@ -39,7 +39,7 @@ agent-demo/
 
 ```bash
 pip install -r requirements.txt
-cp config.env.template config.env   # then add your ANTHROPIC_API_KEY
+cp config.env.template config.env   # then add your OPENAI_API_KEY
 python travel_agent.py
 ```
 
@@ -48,7 +48,7 @@ python travel_agent.py
 ```bash
 cd web
 npm install
-echo "ANTHROPIC_API_KEY=sk-..." > .env.local
+echo "OPENAI_API_KEY=sk-..." > .env.local
 npm run dev
 ```
 
@@ -60,14 +60,14 @@ floating widget.
 1. Push this repo to GitHub.
 2. In Vercel, import the repo with **Root Directory = `web`** (the repo root also holds
    the CLI and shared docs — Vercel needs to be told the Next.js app is one level down).
-3. Add `ANTHROPIC_API_KEY` (and optionally `ANTHROPIC_MODEL`) as a Production + Preview
+3. Add `OPENAI_API_KEY` (and optionally `OPENAI_MODEL`) as a Production + Preview
    environment variable in the Vercel project settings.
 4. Deploy. No build step configuration is needed beyond the Next.js default.
 
 ## Security notes
 
 There is no authentication or rate limiting on `/api/chat` — anyone with the deployed URL
-can use the assistant, which drives Anthropic API spend. This is an accepted trade-off for
+can use the assistant, which drives OpenAI API spend. This is an accepted trade-off for
 a portfolio demo; don't share the URL beyond a controlled audience without adding rate
 limiting first.
 
@@ -76,4 +76,4 @@ limiting first.
 - Replace `knowledge_base/aviana-travel-policy.md` to change the CLI's policy answers, and
   keep `web/lib/knowledge.ts`'s `KB_CHUNKS` array in sync (the two are intentionally
   duplicated rather than sharing a build step, to keep the web app dependency-free).
-- `ANTHROPIC_MODEL` env var overrides the default model on both surfaces.
+- `OPENAI_MODEL` env var overrides the default model on both surfaces.
