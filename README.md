@@ -79,3 +79,7 @@ limiting first.
   keep `web/lib/knowledge.ts`'s `KB_CHUNKS` array in sync (the two are intentionally
   duplicated rather than sharing a build step, to keep the web app dependency-free).
 - `OPENAI_MODEL` env var overrides the default model on both surfaces.
+
+
+## Licence
+[MIT](LICENSE). See [CONTRIBUTING](CONTRIBUTING.md) and [SECURITY](SECURITY.md).
