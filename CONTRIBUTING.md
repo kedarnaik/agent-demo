@@ -14,4 +14,4 @@ npm test
 npm run build
 ```
 
-Flights and hotels must stay clearly labelled as mock data. Tests must not need an API key. If you edit the policy text, update both copies. Contributions are accepted under the [MIT licence](LICENSE).
+Flights and hotels must stay clearly labelled as mock data. Tests must not need an API key. If you edit the policy text, update both copies.

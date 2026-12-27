@@ -81,5 +81,5 @@ limiting first.
 - `OPENAI_MODEL` env var overrides the default model on both surfaces.
 
 
-## Licence
-[MIT](LICENSE). See [CONTRIBUTING](CONTRIBUTING.md) and [SECURITY](SECURITY.md).
+## Contributing
+See [CONTRIBUTING](CONTRIBUTING.md) and [SECURITY](SECURITY.md).
