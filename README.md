@@ -66,6 +66,16 @@ floating widget.
    normal name.
 4. Deploy. No build step configuration is needed beyond the Next.js default.
 
+## Tests
+
+No API key or network access is needed. The web tests need Node 24.
+
+```bash
+pip install pytest ruff
+ruff check . && python -m pytest
+cd web && npm run typecheck && npm test
+```
+
 ## Security notes
 
 There is no authentication or rate limiting on `/api/chat` — anyone with the deployed URL

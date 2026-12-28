@@ -13,7 +13,7 @@ import json
 import os
 import random
 import sys
-from datetime import date, datetime, timedelta
+from datetime import date, datetime
 from pathlib import Path
 
 import requests
@@ -149,7 +149,7 @@ def search_flights(origin: str, destination: str, date_str: str) -> str:
     rng = _seeded_rng("flights", origin.lower(), destination.lower(), date_str)
     count = rng.randint(2, 3)
     lines = []
-    for i in range(count):
+    for _ in range(count):
         airline = rng.choice(AIRLINES)
         flight_number = f"{airline[0]}{rng.randint(100, 999)}"
         departs = f"{rng.randint(6, 21):02d}:{rng.choice(['00', '15', '30', '45'])}"
@@ -166,7 +166,7 @@ def search_hotels(destination: str, checkin: str, checkout: str, max_price_per_n
     rng = _seeded_rng("hotels", destination.lower(), checkin, checkout)
     count = rng.randint(2, 3)
     hotels = []
-    for i in range(count):
+    for _ in range(count):
         name = rng.choice(HOTEL_NAMES)
         area = rng.choice(HOTEL_AREAS)
         rating = round(rng.uniform(3.5, 4.9), 1)
@@ -216,7 +216,10 @@ def get_weather(destination: str, date_str: str) -> str:
         ).json()["daily"]
         label = "REAL forecast"
     else:
-        last_year = target.replace(year=target.year - 1)
+        try:
+            last_year = target.replace(year=target.year - 1)
+        except ValueError:  # 29 February has no match in the previous year
+            last_year = date(target.year - 1, 2, 28)
         wx = requests.get(
             "https://archive-api.open-meteo.com/v1/archive",
             params={
